@@ -5,7 +5,7 @@ export default function Values(){
             <div className="container">
                 <div className={classes.head}>
                     <div className="eyebrow">Vores værdier</div>
-                    <h2>Det, der driver os</h2>
+                    <h2>Det der driver os</h2>
                 </div>
                 <div className={classes.grid}>
                     <div className={classes.column}>
