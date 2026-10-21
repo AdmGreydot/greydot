@@ -131,7 +131,7 @@ export default function PlatformTree() {
             ))}
         </section>
         <div className={`${classes.intro} ${classes.introMob}`}>
-            <h2>Flere platforme. Én skabe idé.</h2>
+            <h2>Flere platforme. Én idé.</h2>
             <p>Greydot skaber digitale platforme, der forbinder mennesker, muligheder og viden - på tværs af brancher og hverdagsliv</p>
         </div>
         </>
