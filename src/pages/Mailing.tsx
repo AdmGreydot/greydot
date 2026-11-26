@@ -81,7 +81,11 @@ function personalize(
     );
 }
 
-export default function Mailing() {
+type MailingProps = {
+    password: string;
+};
+
+export default function Mailing({ password }: MailingProps) {
     const [html, setHtml] = useState('');
     const [htmlFileName, setHtmlFileName] = useState('');
     const [recipients, setRecipients] = useState<Recipient[]>([]);
@@ -91,7 +95,6 @@ export default function Mailing() {
 
     const [senderName, setSenderName] = useState('Greydot');
     const [senderEmail, setSenderEmail] = useState('noreply@greydot.dk');
-    const [password, setPassword] = useState('');
 
     const [sending, setSending] = useState(false);
     const [sendResult, setSendResult] = useState<SendResult | null>(null);
@@ -396,24 +399,6 @@ export default function Mailing() {
                     />
                 </section>
 
-                <section className={classes.card}>
-                    <label
-                        className={classes.label}
-                        htmlFor="mailingPassword"
-                    >
-                        Mailing password
-                    </label>
-
-                    <input
-                        id="mailingPassword"
-                        className={classes.input}
-                        type="password"
-                        value={password}
-                        onChange={e => setPassword(e.target.value)}
-                        placeholder="Enter password"
-                        autoComplete="off"
-                    />
-                </section>
 
                 {recipients.length > 0 && html && (
                     <section className={classes.previewCard}>
@@ -532,7 +517,6 @@ export default function Mailing() {
                                 !html ||
                                 !subject.trim() ||
                                 !recipients.length ||
-                                !password ||
                                 !senderName.trim() ||
                                 !senderEmail.trim()
                             }
