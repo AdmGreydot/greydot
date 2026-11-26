@@ -206,8 +206,8 @@ export default function Mailing({ password }: MailingProps) {
         const totalSize = [...attachments.map(item => item.file), ...files]
             .reduce((total, file) => total + file.size, 0);
     
-        if (totalSize > 3 * 1024 * 1024) {
-            alert('Total attachment size must not exceed 3 MB.');
+        if (totalSize > 5 * 1024 * 1024) {
+            alert('Total attachment size must not exceed 5 MB.');
             e.target.value = '';
             return;
         }

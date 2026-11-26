@@ -91,7 +91,7 @@ export default async function handler(req: any, res: any) {
         0
     );
     
-    if (totalAttachmentSize > 3 * 1024 * 1024) {
+    if (totalAttachmentSize > 5 * 1024 * 1024) {
         return res.status(400).json({
             error: "Total attachment size must not exceed 3 MB",
         });
