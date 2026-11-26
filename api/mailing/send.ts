@@ -35,7 +35,7 @@ export default async function handler(req: any, res: any) {
         return res.status(500).json({ error: "Resend API key is missing" });
     }
 
-    const { subject, html, recipients, senderName, senderEmail } = req.body ?? {};
+    const { subject, html, recipients, senderName, senderEmail, attachments } = req.body ?? {};
 
     if (
         typeof subject !== "string" ||
@@ -64,6 +64,38 @@ export default async function handler(req: any, res: any) {
     ) {
         return res.status(400).json({ error: "Invalid sender information" });
     }
+    if (attachments !== undefined && !Array.isArray(attachments)) {
+        return res.status(400).json({ error: "Invalid attachments" });
+    }
+    
+    if (attachments && attachments.length > 10) {
+        return res.status(400).json({ error: "Maximum 10 attachments" });
+    }
+    
+    const validAttachments = (attachments ?? []).filter(
+        (attachment: any) =>
+            typeof attachment?.filename === "string" &&
+            typeof attachment?.content === "string" &&
+            attachment.filename.length <= 255 &&
+            /^[A-Za-z0-9._-]+$/.test(attachment.filename) &&
+            /^[A-Za-z0-9+/]*={0,2}$/.test(attachment.content)
+    );
+    
+    if (validAttachments.length !== (attachments ?? []).length) {
+        return res.status(400).json({ error: "Invalid attachment data" });
+    }
+    
+    const totalAttachmentSize = validAttachments.reduce(
+        (total: number, attachment: any) =>
+            total + Math.floor(attachment.content.length * 3 / 4),
+        0
+    );
+    
+    if (totalAttachmentSize > 3 * 1024 * 1024) {
+        return res.status(400).json({
+            error: "Total attachment size must not exceed 3 MB",
+        });
+    }
 
     const results = [];
     let sent = 0;
@@ -90,6 +122,10 @@ export default async function handler(req: any, res: any) {
                 to: email,
                 subject: personalizedSubject,
                 html: personalizedHTML,
+                attachments: validAttachments.map((attachment: any) => ({
+                    filename: attachment.filename,
+                    content: attachment.content,
+                })),
             });
 
             if (result.error) {

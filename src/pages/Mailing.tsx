@@ -4,7 +4,10 @@ import { Upload, Send, FileCode, Users, Eye } from 'lucide-react';
 import classes from './Mailing.module.css';
 
 type Recipient = Record<string, string>;
-
+type AttachmentFile = {
+    file: File;
+    id: string;
+};
 type SendResult = {
     sent: number;
     failed: number;
@@ -99,6 +102,7 @@ export default function Mailing({ password }: MailingProps) {
     const [sending, setSending] = useState(false);
     const [sendResult, setSendResult] = useState<SendResult | null>(null);
     const [sendError, setSendError] = useState('');
+    const [attachments, setAttachments] = useState<AttachmentFile[]>([]);
 
     const previewRecipient = recipients[previewIndex];
 
@@ -192,6 +196,54 @@ export default function Mailing({ password }: MailingProps) {
         reader.readAsText(file, 'UTF-8');
     }
 
+    function handleAttachmentUpload(
+        e: React.ChangeEvent<HTMLInputElement>
+    ) {
+        const files = Array.from(e.target.files ?? []);
+    
+        if (!files.length) return;
+    
+        const totalSize = [...attachments.map(item => item.file), ...files]
+            .reduce((total, file) => total + file.size, 0);
+    
+        if (totalSize > 3 * 1024 * 1024) {
+            alert('Total attachment size must not exceed 3 MB.');
+            e.target.value = '';
+            return;
+        }
+    
+        setAttachments(prev => [
+            ...prev,
+            ...files.map(file => ({
+                file,
+                id: `${file.name}-${file.size}-${file.lastModified}`,
+            })).filter(
+                item => !prev.some(existing => existing.id === item.id)
+            ),
+        ]);
+    
+        e.target.value = '';
+    }
+    
+    function removeAttachment(id: string) {
+        setAttachments(prev => prev.filter(item => item.id !== id));
+    }
+    
+    function fileToBase64(file: File): Promise<string> {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+    
+            reader.onload = () => {
+                const result = String(reader.result || '');
+                resolve(result.split(',')[1] || '');
+            };
+    
+            reader.onerror = () => reject(new Error(`Could not read ${file.name}`));
+    
+            reader.readAsDataURL(file);
+        });
+    }
+
     async function handleSendCampaign() {
         if (!html || !subject.trim() || !recipients.length) {
             return;
@@ -228,6 +280,12 @@ export default function Mailing({ password }: MailingProps) {
         setSendError('');
 
         try {
+            const encodedAttachments = await Promise.all(
+                attachments.map(async ({ file }) => ({
+                    filename: file.name,
+                    content: await fileToBase64(file),
+                }))
+            );
             const response = await fetch('/api/mailing/send', {
                 method: 'POST',
                 headers: {
@@ -240,6 +298,7 @@ export default function Mailing({ password }: MailingProps) {
                     recipients,
                     senderName,
                     senderEmail,
+                    attachments: encodedAttachments,
                 }),
             });
             
@@ -398,7 +457,68 @@ export default function Mailing({ password }: MailingProps) {
                         placeholder="Email subject"
                     />
                 </section>
+                
+                <section className={classes.card}>
+                    <label className={classes.label}>
+                        Attachments
+                    </label>
 
+                    <label className={classes.upload}>
+                        <Upload size={24} />
+
+                        <span>Attach files</span>
+
+                        <small>
+                            Maximum total size: 5 MB
+                        </small>
+
+                        <input
+                            type="file"
+                            multiple
+                            onChange={handleAttachmentUpload}
+                        />
+                    </label>
+
+                    {attachments.length > 0 && (
+                        <div style={{ marginTop: '20px' }}>
+                            {attachments.map(({ file, id }) => (
+                                <div
+                                    key={id}
+                                    style={{
+                                        display: 'flex',
+                                        justifyContent: 'space-between',
+                                        alignItems: 'center',
+                                        gap: '12px',
+                                        padding: '12px 0',
+                                        borderBottom: '1px solid var(--border)',
+                                    }}
+                                >
+                                    <div style={{ minWidth: 0 }}>
+                                        <div style={{ overflowWrap: 'anywhere' }}>
+                                            {file.name}
+                                        </div>
+
+                                        <small>
+                                            {(file.size / 1024).toFixed(1)} KB
+                                        </small>
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => removeAttachment(id)}
+                                        style={{
+                                            border: 'none',
+                                            background: 'none',
+                                            cursor: 'pointer',
+                                        }}
+                                    >
+                                        Remove
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </section>
 
                 {recipients.length > 0 && html && (
                     <section className={classes.previewCard}>
