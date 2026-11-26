@@ -5,6 +5,7 @@ import Contact from "../pages/Contact";
 import About from "../pages/About";
 import ErrorPage from "../pages/ErrorPage";
 import Career from "../pages/Career";
+import Mailing from "../pages/Mailing";
 export const router = createBrowserRouter([
     {
         path:'/',
@@ -14,7 +15,8 @@ export const router = createBrowserRouter([
             {index:true, element:<Main/>},
             {path:'kontakt-os', element:<Contact/>},
             {path:'om-os', element:<About/>},
-            {path:'karriere', element:<Career/>}
+            {path:'karriere', element:<Career/>},
+            {path: 'internal-mailing', element: <Mailing/>}
         ]
     }
 ]);
