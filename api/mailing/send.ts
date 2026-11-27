@@ -72,16 +72,24 @@ export default async function handler(req: any, res: any) {
         return res.status(400).json({ error: "Maximum 10 attachments" });
     }
     
-    const validAttachments = (attachments ?? []).filter(
-        (attachment: any) =>
-            typeof attachment?.filename === "string" &&
-            typeof attachment?.content === "string" &&
-            attachment.filename.length <= 255 &&
-            /^[A-Za-z0-9._-]+$/.test(attachment.filename) &&
-            /^[A-Za-z0-9+/]*={0,2}$/.test(attachment.content)
-    );
+    const validAttachments = (attachments ?? []).map((attachment: any) => {
+        if (
+            typeof attachment?.filename !== 'string' ||
+            typeof attachment?.content !== 'string' ||
+            attachment.filename.length > 255 ||
+            !/^[A-Za-z0-9+/]*={0,2}$/.test(attachment.content) ||
+            attachment.content.length % 4 !== 0
+        ) {
+            return null;
+        }
     
-    if (validAttachments.length !== (attachments ?? []).length) {
+        return {
+            filename: attachment.filename.replace(/[^\w.-]/g, '_'),
+            content: attachment.content,
+        };
+    });
+    
+    if (validAttachments.some((attachment) => attachment === null)) {
         return res.status(400).json({ error: "Invalid attachment data" });
     }
     
