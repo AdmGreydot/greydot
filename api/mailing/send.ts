@@ -89,7 +89,7 @@ export default async function handler(req: any, res: any) {
         };
     });
     
-    if (validAttachments.some((attachment) => attachment === null)) {
+    if (validAttachments.some((attachment: { filename: string; content: string } | null) => attachment === null)) {
         return res.status(400).json({ error: "Invalid attachment data" });
     }
     
